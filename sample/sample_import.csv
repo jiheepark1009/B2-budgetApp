@@ -1,0 +1,7 @@
+date,type,category,amount,memo,tags
+2026-11-01,income,salary,3000000,11월 월급,급여
+2026-11-02,expense,rent,700000,월세,고정비
+2026-11-03,expense,food,12000,점심 김치찌개,"외식,점심"
+2026-11-05,expense,transport,1500,지하철,교통
+2026-11-08,expense,food,35000,친구와 저녁,외식
+2026-11-12,expense,etc,50000,생일 선물,

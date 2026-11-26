@@ -1,0 +1,7 @@
+date,type,category,amount,memo,tags
+2026-10-01,expense,food,8000,정상 행,
+2026-10-02,expense,food,-500,음수 금액,
+2026-10-03,spend,food,3000,잘못된 type,
+2026-13-01,expense,food,3000,잘못된 날짜,
+2026-10-05,expense,game,3000,없는 카테고리,
+2026-10-06,income,salary,100000,정상 행2,보너스

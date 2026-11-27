@@ -1,4 +1,4 @@
-# B2-allowance · 콘솔 가계부 (budget_app)
+# B2-budgetApp · 콘솔 가계부 (budget_app)
 
 > 기능이 많은 프로그램이 아니라, **예외 상황에서도 데이터가 안전한 작은 서비스**를 목표로 만든 Python 콘솔 가계부입니다.
 > 표준 라이브러리만 사용하며 Python 3.10 이상에서 동작합니다.
@@ -18,8 +18,8 @@
 ## 2. 실행 방법
 
 ```bash
-git clone https://github.com/jiheepark1009/B2-allowance.git
-cd B2-allowance
+git clone https://github.com/jiheepark1009/B2-budgetApp.git
+cd B2-budgetApp
 
 python3 -m budget_app --help          # 전체 명령
 python3 -m budget_app add             # 대화형 거래 추가

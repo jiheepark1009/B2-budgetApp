@@ -225,6 +225,16 @@ class TestImportExport(AppTestCase):
         code, _, err = self.run_cli("import", "--from", str(bad))
         self.assertNotEqual(code, 0); self.assertNotIn("Traceback", err)
 
+    def test_import_non_utf8_csv_explains_how_to_fix(self):
+        path = Path(self._tmp.name) / "kr.csv"
+        path.write_bytes("date,type,category,amount,memo\n2026-01-01,expense,food,1000,점심\n".encode("euc-kr"))
+        for extra in ((), ("--skip-errors",)):
+            code, _, err = self.run_cli("import", "--from", str(path), *extra)
+            self.assertEqual(code, 1)
+            self.assertIn("UTF-8 인코딩이 아닙니다", err)
+            self.assertIn("해결 힌트", err)
+        self.assertEqual(self.lines("transactions.jsonl"), [])
+
     def test_export_requires_period(self):
         code, _, err = self.run_cli("export", "--out", str(Path(self._tmp.name) / "x.csv"))
         self.assertNotEqual(code, 0); self.assertIn("--month", err)

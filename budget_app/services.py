@@ -194,34 +194,40 @@ class TransactionService:
     ) -> Iterator[tuple[int, dict[str, str] | None, str | None]]:
         """[제너레이터] (줄 번호, 검증된 행 | None, 오류 사유 | None). 파일은 한 행씩 읽는다."""
         known = set(self._categories.list())
-        with path.open("r", encoding="utf-8-sig", newline="") as fh:  # utf-8-sig: 엑셀 BOM 허용
-            reader = csv.DictReader(fh)
-            missing = [c for c in CSV_REQUIRED if c not in (reader.fieldnames or [])]
-            if missing:
-                raise ValidationError(
-                    f"CSV 헤더에 필수 컬럼이 없습니다: {', '.join(missing)}",
-                    f"헤더는 {','.join(CSV_COLUMNS)} 형식(UTF-8)이어야 합니다.",
-                )
-            for row in reader:
-                lineno = reader.line_num
-                try:
-                    clean = {
-                        "date": parse_date(row.get("date") or ""),
-                        "type": parse_type(row.get("type") or ""),
-                        "category": parse_category_name(row.get("category") or ""),
-                        "amount": parse_amount(row.get("amount") or ""),
-                        "memo": (row.get("memo") or "").strip(),
-                        "tags": parse_tags(row.get("tags") or ""),
-                    }
-                    if clean["category"] not in known:
-                        raise ValidationError(
-                            f"등록되지 않은 카테고리: '{clean['category']}'",
-                            "category add 로 먼저 등록하세요.",
-                        )
-                except ValidationError as exc:
-                    yield lineno, None, exc.message
-                else:
-                    yield lineno, clean, None  # type: ignore[misc]
+        try:
+            with path.open("r", encoding="utf-8-sig", newline="") as fh:  # utf-8-sig: 엑셀 BOM 허용
+                reader = csv.DictReader(fh)
+                missing = [c for c in CSV_REQUIRED if c not in (reader.fieldnames or [])]
+                if missing:
+                    raise ValidationError(
+                        f"CSV 헤더에 필수 컬럼이 없습니다: {', '.join(missing)}",
+                        f"헤더는 {','.join(CSV_COLUMNS)} 형식(UTF-8)이어야 합니다.",
+                    )
+                for row in reader:
+                    lineno = reader.line_num
+                    try:
+                        clean = {
+                            "date": parse_date(row.get("date") or ""),
+                            "type": parse_type(row.get("type") or ""),
+                            "category": parse_category_name(row.get("category") or ""),
+                            "amount": parse_amount(row.get("amount") or ""),
+                            "memo": (row.get("memo") or "").strip(),
+                            "tags": parse_tags(row.get("tags") or ""),
+                        }
+                        if clean["category"] not in known:
+                            raise ValidationError(
+                                f"등록되지 않은 카테고리: '{clean['category']}'",
+                                "category add 로 먼저 등록하세요.",
+                            )
+                    except ValidationError as exc:
+                        yield lineno, None, exc.message
+                    else:
+                        yield lineno, clean, None  # type: ignore[misc]
+        except UnicodeDecodeError:
+            raise ValidationError(
+                f"CSV 파일이 UTF-8 인코딩이 아닙니다: {path.name}",
+                "엑셀에서 'CSV UTF-8' 형식으로 다시 저장한 뒤 가져오세요.",
+            ) from None
 
     @logged
     @timed

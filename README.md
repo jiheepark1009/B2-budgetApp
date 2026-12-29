@@ -24,7 +24,7 @@ cd B2-budgetApp
 python3 -m budget_app --help          # 전체 명령
 python3 -m budget_app add             # 대화형 거래 추가
 python3 -m budget_app list --limit 5
-python3 -m unittest discover -v       # 테스트 24개 실행
+python3 -m unittest discover -v       # 테스트 25개 실행
 ```
 
 - 모든 명령은 `--help` 를 지원합니다. (예: `python3 -m budget_app search --help`)

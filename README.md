@@ -219,3 +219,181 @@ $ echo $?
 - 동시에 두 프로세스가 쓰는 경우의 파일 잠금은 다루지 않습니다 (단일 사용자 콘솔 앱 가정).
 - `next_id()`·`get()`·`update()` 는 파일을 처음부터 훑는 `O(n)` 이라 거래가 10만 건 이상이면 느려질 수 있습니다 → id 카운터 파일, 월별 파일 분할(`transactions-2026-11.jsonl`), 또는 SQLite 도입을 고려할 수 있습니다.
 - 예산은 월 전체 지출 기준 1개이며 카테고리별 예산은 지원하지 않습니다.
+
+## 10. 시연 절차 (연습용 데이터)
+
+프로젝트 폴더에서 **위에서부터 순서대로** 실행합니다. `--data-dir data/practice` 를 쓰므로 실제 데이터(`data/`)의 거래는 바뀌지 않고, `data/practice` 는 git 에 올라가지 않습니다.
+
+### 10-0. 처음부터 다시 시작
+
+```bash
+rm -rf data/practice data/broken
+```
+
+### 10-1. 정상 동작
+
+**거래 6건 가져오기 → 대화형 추가** (7번 거래가 생깁니다. 입력 예: `2026-11-15` / `expense` / `food` / `9000` / `떡볶이` / `간식`)
+
+```bash
+python3 -m budget_app --data-dir data/practice import --from sample/sample_import.csv
+```
+
+```bash
+python3 -m budget_app --data-dir data/practice add
+```
+
+**목록 · 검색 · 수정 · 삭제**
+
+```bash
+python3 -m budget_app --data-dir data/practice list --limit 5
+```
+
+```bash
+python3 -m budget_app --data-dir data/practice search --category food --tag 외식
+```
+
+```bash
+python3 -m budget_app --data-dir data/practice update --id 3 --amount 13000
+```
+
+```bash
+python3 -m budget_app --data-dir data/practice delete --id 7
+```
+
+**저장 파일 확인 (재실행해도 데이터 유지)**
+
+```bash
+ls data/practice && cat data/practice/transactions.jsonl
+```
+
+**예산 초과 경고** (지출보다 적은 70만 원으로 설정)
+
+```bash
+python3 -m budget_app --data-dir data/practice budget set --month 2026-11 --amount 700000
+```
+
+```bash
+python3 -m budget_app --data-dir data/practice summary --month 2026-11
+```
+
+**CSV 내보내기**
+
+```bash
+python3 -m budget_app --data-dir data/practice export --out data/practice/out.csv --month 2026-11 && cat data/practice/out.csv
+```
+
+**카테고리: 사용 중이면 삭제 차단 → 대체 후 삭제**
+
+```bash
+python3 -m budget_app --data-dir data/practice category remove transport; echo "종료 코드: $?"
+```
+
+```bash
+python3 -m budget_app --data-dir data/practice category remove transport --replace-with etc
+```
+
+### 10-2. 오류 상황 (원인 + 해결 힌트, 종료 코드 확인)
+
+각 명령 끝의 `echo` 가 종료 코드를 보여 줍니다. 모든 경우에 스택트레이스(`Traceback`)가 나오지 않아야 합니다.
+
+**① 없는 id 삭제 → 1**
+
+```bash
+python3 -m budget_app --data-dir data/practice delete --id 99; echo "종료 코드: $?"
+```
+
+**② 없는 id 수정 → 1**
+
+```bash
+python3 -m budget_app --data-dir data/practice update --id 99 --amount 1000; echo "종료 코드: $?"
+```
+
+**③ 음수 금액 → 1**
+
+```bash
+python3 -m budget_app --data-dir data/practice add --date 2026-11-01 --type expense --category food --amount -5; echo "종료 코드: $?"
+```
+
+**④ 존재하지 않는 날짜 → 1**
+
+```bash
+python3 -m budget_app --data-dir data/practice add --date 2026-02-30 --type expense --category food --amount 1000; echo "종료 코드: $?"
+```
+
+**⑤ 등록되지 않은 카테고리 → 1**
+
+```bash
+python3 -m budget_app --data-dir data/practice add --date 2026-11-01 --type expense --category game --amount 1000; echo "종료 코드: $?"
+```
+
+**⑥ 명령 사용법 오류 → 2** (argparse 형식으로 출력)
+
+```bash
+python3 -m budget_app --data-dir data/practice list --limit abc; echo "종료 코드: $?"
+```
+
+**⑦ 없는 파일 가져오기 → 1**
+
+```bash
+python3 -m budget_app --data-dir data/practice import --from nofile.csv; echo "종료 코드: $?"
+```
+
+**⑧ 깨진 행이 섞인 CSV → 아무것도 저장하지 않음(롤백), 1**
+
+```bash
+python3 -m budget_app --data-dir data/practice import --from sample/sample_import_with_errors.csv; echo "종료 코드: $?"
+```
+
+**⑨ 같은 파일을 정상 행만 가져오기(부분 성공) → 2건 저장, 4건 리포트, 0**
+
+```bash
+python3 -m budget_app --data-dir data/practice import --from sample/sample_import_with_errors.csv --skip-errors; echo "종료 코드: $?"
+```
+
+**⑩ UTF-8 이 아닌 CSV → 1** (EUC-KR 파일을 만든 뒤 가져오기)
+
+```bash
+printf 'date,type,category,amount,memo\n2026-11-01,expense,food,1000,점심\n' | iconv -f UTF-8 -t EUC-KR > data/practice/euckr.csv
+```
+
+```bash
+python3 -m budget_app --data-dir data/practice import --from data/practice/euckr.csv; echo "종료 코드: $?"
+```
+
+**⑪ 손상된 저장 파일 → 몇 번째 줄인지 안내, 1** (별도 폴더 `data/broken` 사용)
+
+```bash
+python3 -m budget_app --data-dir data/broken list
+```
+
+```bash
+echo '{broken' >> data/broken/transactions.jsonl
+```
+
+```bash
+python3 -m budget_app --data-dir data/broken list; echo "종료 코드: $?"
+```
+
+### 10-3. 보너스와 테스트
+
+```bash
+python3 -m budget_app --data-dir data/practice backup
+```
+
+```bash
+python3 -m budget_app --data-dir data/practice recurring add --day 31 --type expense --category rent --amount 700000 --memo "월세"
+```
+
+**2월에 적용하면 28일로 보정되고, 한 번 더 실행해도 중복 생성되지 않습니다.**
+
+```bash
+python3 -m budget_app --data-dir data/practice recurring apply --month 2027-02
+```
+
+```bash
+python3 -m budget_app --data-dir data/practice recurring apply --month 2027-02
+```
+
+```bash
+python3 -m unittest discover -v
+```
